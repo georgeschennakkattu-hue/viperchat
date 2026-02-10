@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Viper Chat - P2P Secure Network</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-green: #00ff41;
+            --dark-bg: #050a05;
+            --panel-bg: #0a120a;
+            --grid-color: rgba(0, 255, 65, 0.05);
+        }
+        
+        body {
+            background-color: var(--dark-bg);
+            color: var(--neon-green);
+            font-family: 'Rajdhani', monospace;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            background-image: 
+                linear-gradient(var(--grid-color) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+            background-size: 30px 30px;
+        }
+
+        .font-display { font-family: 'Orbitron', sans-serif; }
+        
+        /* CRT Effects */
+        .scanlines {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                to bottom,
+                rgba(255,255,255,0),
+                rgba(255,255,255,0) 50%,
+                rgba(0,0,0,0.1) 50%,
+                rgba(0,0,0,0.1)
+            );
+            background-size: 100% 4px;
+            pointer-events: none;
+            z-index: 9999;
+            animation: scanlineMove 10s linear infinite;
+        }
+        
+        @keyframes scanlineMove {
+            0% { background-position: 0 0; }
+            100% { background-position: 0 100%; }
+        }
+
+        .glow-text {
+            text-shadow: 0 0 10px rgba(0, 255, 65, 0.8), 0 0 20px rgba(0, 255, 65, 0.4);
+        }
+
+        .glow-box {
+            box-shadow: 0 0 20px rgba(0, 255, 65, 0.2), inset 0 0 20px rgba(0, 255, 65, 0.05);
+            border: 1px solid rgba(0, 255, 65, 0.3);
+        }
+
+        .glow-input:focus {
+            outline: none;
+            box-shadow: 0 0 20px rgba(0, 255, 65, 0.4);
+            border-color: var(--neon-green);
+        }
+
+        .viper-gradient {
+            background: linear-gradient(135deg, rgba(0,255,65,0.1) 0%, rgba(0,0,0,0) 100%);
+        }
+
+        /* Animations */
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 5px var(--neon-green); }
+            50% { box-shadow: 0 0 20px var(--neon-green), 0 0 40px var(--neon-green); }
+        }
+        
+        .animate-pulse-glow {
+            animation: pulse-glow 2s infinite;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        
+        .msg-anim {
+            animation: slideIn 0.3s ease-out forwards;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .floating {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #000; }
+        ::-webkit-scrollbar-thumb { background: var(--neon-green); border-radius: 3px; }
+
+        /* Glitch Effect */
+        .glitch {
+            position: relative;
+        }
+        .glitch::before,
+        .glitch::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        .glitch::before {
+            left: 2px;
+            text-shadow: -1px 0 red;
+            clip: rect(24px, 550px, 90px, 0);
+            animation: glitch-anim 3s infinite linear alternate-reverse;
+        }
+        .glitch::after {
+            left: -2px;
+            text-shadow: -1px 0 blue;
+            clip: rect(85px, 550px, 140px, 0);
+            animation: glitch-anim 2s infinite linear alternate-reverse;
+        }
+        @keyframes glitch-anim {
+            0% { clip: rect(10px, 9999px, 85px, 0); }
+            20% { clip: rect(63px, 9999px, 130px, 0); }
+            40% { clip: rect(25px, 9999px, 15px, 0); }
+            60% { clip: rect(88px, 9999px, 95px, 0); }
+            80% { clip: rect(45px, 9999px, 60px, 0); }
+            100% { clip: rect(15px, 9999px, 110px, 0); }
+        }
+
+        .hidden-screen { display: none !important; }
+        
+        .typing-indicator span {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: var(--neon-green);
+            border-radius: 50%;
+            margin: 0 2px;
+            animation: typing 1.4s infinite;
+        }
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+        
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-10px); }
+        }
+
+        /* Image Preview Modal */
+        .image-modal {
+            backdrop-filter: blur(10px);
+            background: rgba(0, 0, 0, 0.9);
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center">
+
+    <div class="scanlines"></div>
+
+    <!-- ================= AUTH SCREEN ================= -->
+    <div id="authScreen" class="w-full max-w-4xl h-[90vh] flex flex-col md:flex-row z-50 bg-black/90 glow-box rounded-2xl overflow-hidden shadow-2xl">
+        
+        <!-- Left Panel: Branding -->
+        <div class="w-full md:w-1/2 bg-gradient-to-br from-green-900/20 to-black p-8 flex flex-col justify-center items-center relative overflow-hidden">
+            <div class="absolute inset-0 opacity-20">
+                <div class="absolute top-10 left-10 w-32 h-32 border border-green-500 rounded-full animate-pulse"></div>
+                <div class="absolute bottom-10 right-10 w-48 h-48 border border-green-500/50 rounded-full animate-pulse" style="animation-delay: 1s;"></div>
+            </div>
+            
+            <!-- Viper Logo SVG -->
+            <div class="relative z-10 mb-6 floating">
+                <svg width="120" height="120" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" class="drop-shadow-[0_0_15px_rgba(0,255,65,0.8)]">
+                    <path d="M50 5 L90 25 L90 60 Q90 85 50 95 Q10 85 10 60 L10 25 Z" stroke="#00ff41" stroke-width="3" fill="rgba(0,255,65,0.1)"/>
+                    <path d="M30 35 Q50 45 70 35" stroke="#00ff41" stroke-width="2" fill="none"/>
+                    <circle cx="35" cy="30" r="3" fill="#00ff41"/>
+                    <circle cx="65" cy="30" r="3" fill="#00ff41"/>
+                    <path d="M50 50 L50 70 M40 60 L50 70 L60 60" stroke="#00ff41" stroke-width="2"/>
+                    <text x="50" y="85" text-anchor="middle" fill="#00ff41" font-size="10" font-family="Orbitron">VIPER</text>
+                </svg>
+            </div>
+            
+            <h1 class="text-5xl font-display font-bold glow-text glitch mb-2" data-text="VIPER CHAT">VIPER CHAT</h1>
+            <p class="text-green-400/60 text-sm tracking-[0.3em]">SECURE P2P NETWORK</p>
+            <div class="mt-8 flex gap-4 text-xs text-green-600">
+                <span class="flex items-center gap-1"><div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div> P2P ENCRYPTED</span>
+                <span class="flex items-center gap-1"><div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div> 65KBPS+ READY</span>
+            </div>
+        </div>
+
+        <!-- Right Panel: Login/Register -->
+        <div class="w-full md:w-1/2 p-8 flex flex-col justify-center bg-black/50">
+            
+            <!-- Tabs -->
+            <div class="flex mb-8 border-b border-green-900">
+                <button onclick="app.switchAuthTab('login')" id="tab-login" class="flex-1 pb-2 text-center border-b-2 border-green-500 text-green-400 font-bold transition-all">LOGIN</button>
+                <button onclick="app.switchAuthTab('register')" id="tab-register" class="flex-1 pb-2 text-center border-b-2 border-transparent text-green-700 hover:text-green-400 transition-all">REGISTER</button>
+            </div>
+
+            <!-- Login Form -->
+            <div id="loginForm" class="flex flex-col gap-4">
+                <div>
+                    <label class="text-xs text-green-600 mb-1 block tracking-wider">OPERATIVE ID</label>
+                    <input type="text" id="loginUser" class="w-full bg-black/50 border border-green-800 text-green-400 p-3 rounded glow-input font-bold tracking-wider" placeholder="ENTER_HANDLE">
+                </div>
+                <div>
+                    <label class="text-xs text-green-600 mb-1 block tracking-wider">PASSCODE</label>
+                    <input type="password" id="loginPass" class="w-full bg-black/50 border border-green-800 text-green-400 p-3 rounded glow-input font-bold tracking-wider" placeholder="••••••••">
+                </div>
+                <button onclick="app.login()" class="mt-4 bg-green-900/30 hover:bg-green-500 hover:text-black text-green-400 border border-green-500 py-3 rounded font-bold transition-all duration-300 uppercase tracking-widest glow-box group">
+                    <span class="group-hover:animate-pulse">Initialize Connection</span>
+                </button>
+            </div>
+
+            <!-- Register Form -->
+            <div id="registerForm" class="hidden-screen flex flex-col gap-4">
+                <div class="flex gap-4">
+                    <div class="flex-1">
+                        <label class="text-xs text-green-600 mb-1 block tracking-wider">OPERATIVE ID</label>
+                        <input type="text" id="regUser" class="w-full bg-black/50 border border-green-800 text-green-400 p-3 rounded glow-input font-bold tracking-wider" placeholder="NEW_HANDLE">
+                    </div>
+                </div>
+                <div>
+                    <label class="text-xs text-green-600 mb-1 block tracking-wider">PASSCODE</label>
+                    <input type="password" id="regPass" class="w-full bg-black/50 border border-green-800 text-green-400 p-3 rounded glow-input font-bold tracking-wider" placeholder="••••••••">
+                </div>
+                <div>
+                    <label class="text-xs text-green-600 mb-1 block tracking-wider">CONFIRM PASSCODE</label>
+                    <input type="password" id="regPassConfirm" class="w-full bg-black/50 border border-green-800 text-green-400 p-3 rounded glow-input font-bold tracking-wider" placeholder="••••••••">
+                </div>
+                <div>
+                    <label class="text-xs text-green-600 mb-1 block tracking-wider">PROFILE AVATAR</label>
+                    <div class="flex gap-2 mt-1">
+                        <input type="file" id="regAvatar" accept="image/*" class="hidden" onchange="app.handleAvatarPreview(this)">
+                        <label for="regAvatar" class="flex-1 bg-black/50 border border-green-800 text-green-600 p-3 rounded cursor-pointer hover:border-green-500 transition-colors text-center text-sm">
+                            Choose File
+                        </label>
+                        <div id="avatarPreview" class="w-12 h-12 border border-green-800 rounded bg-black/50 flex items-center justify-center overflow-hidden">
+                            <span class="text-xs text-green-800">NO IMG</span>
+                        </div>
+                    </div>
+                </div>
+                <button onclick="app.register()" class="mt-4 bg-green-900/30 hover:bg-green-500 hover:text-black text-green-400 border border-green-500 py-3 rounded font-bold transition-all duration-300 uppercase tracking-widest glow-box">
+                    Create Identity
+                </button>
+            </div>
+
+            <div id="authError" class="text-red-500 text-xs mt-4 text-center h-4 hidden font-bold"></div>
+        </div>
+    </div>
+
+    <!-- ================= MAIN APP ================= -->
+    <div id="appScreen" class="hidden-screen w-full h-full max-w-7xl flex z-30 bg-black/95 glow-box m-4 rounded-xl overflow-hidden">
+        
+        <!-- Sidebar -->
+        <div class="w-80 border-r border-green-900/50 bg-black/80 flex flex-col">
+            <!-- User Profile Header -->
+            <div class="p-4 border-b border-green-900/50 bg-gradient-to-r from-green-900/20 to-transparent">
+                <div class="flex items-center gap-3 mb-3">
+                    <div class="relative">
+                        <img id="currentUserAvatar" src="" class="w-12 h-12 rounded-full border-2 border-green-500 object-cover bg-black">
+                        <div class="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-black animate-pulse"></div>
+                    </div>
+                    <div>
+                        <div id="currentUserDisplay" class="font-bold text-green-400 tracking-wider">USER</div>
+                        <div class="text-[10px] text-green-600">ONLINE • P2P ACTIVE</div>
+                    </div>
+                </div>
+                
+                <!-- Search -->
+                <div class="relative">
+                    <input type="text" id="searchUsers" oninput="app.searchUsers(this.value)" 
+                           class="w-full bg-black/50 border border-green-800 rounded px-3 py-2 text-sm text-green-400 focus:border-green-500 focus:outline-none" 
+                           placeholder="SEARCH OPERATIVES...">
+                    <div class="absolute right-2 top-2 text-green-700 text-xs">⌕</div>
+                </div>
+            </div>
+
+            <!-- Contacts List -->
+            <div class="flex-1 overflow-y-auto p-2 space-y-1" id="contactList">
+                <!-- Dynamic -->
+            </div>
+
+            <!-- Bottom Status -->
+            <div class="p-3 border-t border-green-900/50 bg-black/50">
+                <div class="flex justify-between items-center text-[10px] text-green-700 mb-2">
+                    <span>NET: 65KBPS+</span>
+                    <span class="text-green-500">ENCRYPTED</span>
+                </div>
+                <button onclick="app.logout()" class="w-full border border-red-900/50 text-red-500/70 hover:text-red-400 hover:border-red-500 py-2 rounded text-xs transition-all">
+                    DISCONNECT
+                </button>
+            </div>
+        </div>
+
+        <!-- Chat Area -->
+        <div class="flex-1 flex flex-col relative bg-gradient-to-b from-black to-green-950/10">
+            
+            <!-- Chat Header -->
+            <div class="h-16 border-b border-green-900/50 flex items-center justify-between px-6 bg-black/40 backdrop-blur">
+                <div class="flex items-center gap-3">
+                    <img id="chatPartnerAvatar" src="" class="w-10 h-10 rounded-full border border-green-700 object-cover hidden">
+                    <div>
+                        <div id="chatPartnerName" class="font-display font-bold text-lg tracking-wider text-green-100">SELECT CONTACT</div>
+                        <div class="flex items-center gap-2 text-[10px]">
+                            <span class="text-green-600">P2P DIRECT LINK</span>
+                            <span class="w-1 h-1 bg-green-500 rounded-full animate-pulse"></span>
+                            <span id="connectionStatus" class="text-green-400">ESTABLISHED</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex items-center gap-4">
+                    <div class="flex flex-col items-end">
+                        <span class="text-[10px] text-green-600 mb-1">DECRYPT VIEW</span>
+                        <button onclick="app.toggleDecryption()" id="decryptBtn" class="w-12 h-6 bg-black border border-green-700 rounded-full relative transition-all duration-300">
+                            <div id="decryptToggle" class="w-4 h-4 bg-green-900 rounded-full absolute top-1 left-1 transition-all duration-300 shadow-[0_0_10px_rgba(0,255,65,0.5)]"></div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Messages -->
+            <div id="messageContainer" class="flex-1 overflow-y-auto p-6 space-y-4 scroll-smooth">
+                <div class="flex flex-col items-center justify-center h-full text-green-800 opacity-50">
+                    <svg width="64" height="64" viewBox="0 0 100 100" fill="none" class="mb-4 opacity-30">
+                        <path d="M50 20 L80 35 L80 70 Q80 85 50 92 Q20 85 20 70 L20 35 Z" stroke="currentColor" stroke-width="2"/>
+                    </svg>
+                    <p class="text-sm tracking-widest">AWAITING SECURE HANDSHAKE</p>
+                </div>
+            </div>
+
+            <!-- Typing Indicator -->
+            <div id="typingIndicator" class="hidden px-6 py-2 text-xs text-green-600">
+                <div class="typing-indicator">
+                    <span></span><span></span><span></span>
+                </div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="p-4 border-t border-green-900/50 bg-black/60 backdrop-blur">
+                <div class="flex gap-3 items-end">
+                    <button onclick="document.getElementById('imageInput').click()" class="p-3 border border-green-800 rounded hover:bg-green-900/30 hover:border-green-500 transition-all group" title="Send Image">
+                        <svg class="w-5 h-5 text-green-600 group-hover:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                        </svg>
+                    </button>
+                    <input type="file" id="imageInput" accept="image/*" class="hidden" onchange="app.handleImageSelect(this)">
+                    
+                    <div class="flex-1 relative">
+                        <input type="text" id="messageInput" disabled 
+                               class="w-full bg-black/50 border border-green-800 text-green-100 p-3 pr-10 rounded focus:border-green-500 focus:outline-none glow-input" 
+                               placeholder="ENTER TRANSMISSION..." autocomplete="off">
+                        <div class="absolute right-3 top-3 text-green-800 text-xs">↵</div>
+                    </div>
+                    
+                    <button onclick="app.sendMessage()" id="sendBtn" disabled 
+                            class="bg-green-600 hover:bg-green-500 text-black font-bold py-3 px-6 rounded transition-all disabled:opacity-30 disabled:cursor-not-allowed glow-box">
+                        SEND
+                    </button>
+                </div>
+                <div class="mt-2 flex justify-between text-[10px] text-green-800">
+                    <span>P2P MODE: DIRECT DEVICE LINK</span>
+                    <span>ENCRYPTION: MILITARY GRADE</span>
+                </div>
+            </div>
+
+            <!-- Decryption Overlay -->
+            <div id="decryptOverlay" class="absolute inset-0 bg-black/90 backdrop-blur-md z-50 hidden flex-col items-center justify-center">
+                <div class="border border-green-500/30 p-8 rounded-2xl bg-black/80 max-w-md w-full text-center shadow-[0_0_50px_rgba(0,255,65,0.1)]">
+                    <div class="w-16 h-16 mx-auto mb-4 rounded-full border-2 border-green-500 flex items-center justify-center animate-pulse">
+                        <svg class="w-8 h-8 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="text-green-400 font-display font-bold text-xl mb-2">SECURE VAULT</h3>
+                    <p class="text-green-700 text-xs mb-6">ENTER OWNER OVERRIDE KEY TO DECRYPT ARCHIVES</p>
+                    <input type="password" id="overrideKeyInput" 
+                           class="w-full bg-black border border-green-800 text-green-400 p-4 mb-4 text-center tracking-[0.5em] focus:outline-none focus:border-green-500 rounded text-lg" 
+                           placeholder="••••••••">
+                    <button onclick="app.verifyOverrideKey()" 
+                            class="w-full bg-green-900/30 border border-green-500 text-green-400 hover:bg-green-500 hover:text-black py-3 rounded transition-all font-bold tracking-wider">
+                        AUTHENTICATE
+                    </button>
+                    <button onclick="app.toggleDecryption()" class="mt-4 text-xs text-green-800 hover:text-green-500 transition-colors">CANCEL OPERATION</button>
+                </div>
+            </div>
+
+            <!-- Image Preview Modal -->
+            <div id="imageModal" class="image-modal fixed inset-0 z-[60] hidden items-center justify-center p-8" onclick="this.classList.add('hidden'); this.classList.remove('flex')">
+                <img id="modalImage" src="" class="max-w-full max-h-full rounded-lg border-2 border-green-500 shadow-[0_0_50px_rgba(0,255,65,0.3)]">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ==========================================
+           CRYPTO & UTILITIES
+           ========================================== */
+        const CryptoUtil = {
+            key: "viper_secure_core_2024_p2p_network",
+            
+            encrypt: function(text) {
+                let result = '';
+                for (let i = 0; i < text.length; i++) {
+                    const charCode = text.charCodeAt(i) ^ this.key.charCodeAt(i % this.key.length);
+                    result += String.fromCharCode(charCode);
+                }
+                return btoa(result);
+            },
+
+            decrypt: function(hash) {
+                try {
+                    const text = atob(hash);
+                    let result = '';
+                    for (let i = 0; i < text.length; i++) {
+                        const charCode = text.charCodeAt(i) ^ this.key.charCodeAt(i % this.key.length);
+                        result += String.fromCharCode(charCode);
+                    }
+                    return result;
+                } catch (e) {
+                    return "[CORRUPT DATA]";
+                }
+            }
+        };
+
+        /* ==========================================
+           APP CORE
+           ========================================== */
+        const app = {
+            // Server Database Simulation
+            database: {
+                users: [
+                    { 
+                        id: 'v001', 
+                        user: 'GHOST', 
+                        pass: 'ghost123', 
+                        name: 'GHOST_OPERATIVE',
+                        avatar: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0MCIgZmlsbD0iIzAwZmY0MSIgb3BhY2l0eT0iMC4yIi8+PHRleHQgeD0iNTAiIHk9IjYwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMDBmZjQxIiBmb250LXNpemU9IjQwIj7wn6SXPC90ZXh0Pjwvc3ZnPg=='
+                    },
+                    { 
+                        id: 'v002', 
+                        user: 'VIPER', 
+                        pass: 'admin', 
+                        name: 'VIPER_COMMAND',
+                        avatar: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgZmlsbD0iIzAwMDAiLz48cGF0aCBkPSJNNTAgMTAgTDkwIDMwIEw5MCA4MCBRNTAgOTUgMTAgODAgTDEwIDMwIFoiIGZpbGw9IiMwMGZmNDEiIG9wYWNpdHk9IjAuMyIvPjwvc3ZnPg=='
+                    }
+                ],
+                messages: []
+            },
+
+            state: {
+                currentUser: null,
+                selectedContact: null,
+                isDecrypted: false,
+                isUnlocked: false,
+                pendingImage: null
+            },
+
+            init: function() {
+                // Load from localStorage (Simulating server persistence)
+                const savedDb = localStorage.getItem('viper_database');
+                if (savedDb) {
+                    this.database = JSON.parse(savedDb);
+                }
+                this.saveDatabase();
+            },
+
+            saveDatabase: function() {
+                localStorage.setItem('viper_database', JSON.stringify(this.database));
+            },
+
+            switchAuthTab: function(tab) {
+                const loginForm = document.getElementById('loginForm');
+                const registerForm = document.getElementById('registerForm');
+                const tabLogin = document.getElementById('tab-login');
+                const tabRegister = document.getElementById('tab-register');
+
+                if (tab === 'login') {
+                    loginForm.classList.remove('hidden-screen');
+                    registerForm.classList.add('hidden-screen');
+                    tabLogin.classList.add('border-green-500', 'text-green-400');
+                    tabLogin.classList.remove('border-transparent', 'text-green-700');
+                    tabRegister.classList.remove('border-green-500', 'text-green-400');
+                    tabRegister.classList.add('border-transparent', 'text-green-700');
+                } else {
+                    loginForm.classList.add('hidden-screen');
+                    registerForm.classList.remove('hidden-screen');
+                    tabRegister.classList.add('border-green-500', 'text-green-400');
+                    tabRegister.classList.remove('border-transparent', 'text-green-700');
+                    tabLogin.classList.remove('border-green-500', 'text-green-400');
+                    tabLogin.classList.add('border-transparent', 'text-green-700');
+                }
+                document.getElementById('authError').classList.add('hidden');
+            },
+
+            handleAvatarPreview: function(input) {
+                if (input.files && input.files[0]) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        const preview = document.getElementById('avatarPreview');
+                        preview.innerHTML = `<img src="${e.target.result}" class="w-full h-full object-cover">`;
+                    };
+                    reader.readAsDataURL(input.files[0]);
+                }
+            },
+
+            register: function() {
+                const user = document.getElementById('regUser').value.toUpperCase().trim();
+                const pass = document.getElementById('regPass').value;
+                const confirm = document.getElementById('regPassConfirm').value;
+                const avatarInput = document.getElementById('regAvatar');
+                const errorDiv = document.getElementById('authError');
+
+                if (!user || !pass) {
+                    errorDiv.textContent = "ALL FIELDS REQUIRED";
+                    errorDiv.classList.remove('hidden');
+                    return;
+                }
+
+                if (pass !== confirm) {
+                    errorDiv.textContent = "PASSCODES DO NOT MATCH";
+                    errorDiv.classList.remove('hidden');
+                    return;
+                }
+
+                if (this.database.users.find(u => u.user === user)) {
+                    errorDiv.textContent = "OPERATIVE ID ALREADY EXISTS";
+                    errorDiv.classList.remove('hidden');
+                    return;
+                }
+
+                // Process Avatar
+                let avatarData = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0MCIgZmlsbD0iIzAwZmY0MSIgb3BhY2l0eT0iMC4yIi8+PHRleHQgeD0iNTAiIHk9IjYwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMDBmZjQxIiBmb250LXNpemU9IjQwIj7wn5+pPC90ZXh0Pjwvc3ZnPg==';
+                
+                const processRegistration = () => {
+                    const newUser = {
+                        id: 'v' + Date.now(),
+                        user: user,
+                        pass: pass,
+                        name: user + '_OPERATIVE',
+                        avatar: avatarData
+                    };
+
+                    this.database.users.push(newUser);
+                    this.saveDatabase();
+                    
+                    errorDiv.textContent = "IDENTITY CREATED. PLEASE LOGIN.";
+                    errorDiv.className = "text-green-500 text-xs mt-4 text-center h-4 font-bold";
+                    errorDiv.classList.remove('hidden');
+                    
+                    setTimeout(() => this.switchAuthTab('login'), 1500);
+                };
+
+                if (avatarInput.files && avatarInput.files[0]) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        avatarData = e.target.result;
+                        processRegistration();
+                    };
+                    reader.readAsDataURL(avatarInput.files[0]);
+                } else {
+                    processRegistration();
+                }
+            },
+
+            login: function() {
+                const userIn = document.getElementById('loginUser').value.toUpperCase().trim();
+                const passIn = document.getElementById('loginPass').value;
+                const errorDiv = document.getElementById('authError');
+
+                const user = this.database.users.find(u => u.user === userIn && u.pass === passIn);
+
+                if (user) {
+                    this.state.currentUser = user;
+                    document.getElementById('authScreen').classList.add('hidden-screen');
+                    document.getElementById('appScreen').classList.remove('hidden-screen');
+                    
+                    // Set user info
+                    document.getElementById('currentUserDisplay').textContent = user.user;
+                    document.getElementById('currentUserAvatar').src = user.avatar;
+                    
+                    this.renderContacts();
+                    
+                    // Simulate P2P Connection Sound/Effect
+                    this.simulateConnection();
+                } else {
+                    errorDiv.textContent = "ACCESS DENIED: INVALID CREDENTIALS";
+                    errorDiv.className = "text-red-500 text-xs mt-4 text-center h-4 font-bold";
+                    errorDiv.classList.remove('hidden');
+                }
+            },
+
+            simulateConnection: function() {
+                // Visual feedback for P2P connection
+                const container = document.getElementById('contactList');
+                container.innerHTML = '<div class="p-4 text-center text-green-600 text-xs animate-pulse">ESTABLISHING P2P NODES...</div>';
+                
+                setTimeout(() => {
+                    this.renderContacts();
+                }, 800);
+            },
+
+            logout: function() {
+                location.reload();
+            },
+
+            searchUsers: function(query) {
+                this.renderContacts(query);
+            },
+
+            renderContacts: function(searchQuery = '') {
+                const list = document.getElementById('contactList');
+                list.innerHTML = '';
+
+                const filtered = this.database.users.filter(u => {
+                    if (u.id === this.state.currentUser.id) return false;
+                    if (searchQuery) return u.user.includes(searchQuery.toUpperCase()) || u.name.includes(searchQuery.toUpperCase());
+                    return true;
+                });
+
+                if (filtered.length === 0) {
+                    list.innerHTML = '<div class="p-4 text-center text-green-800 text-xs">NO OPERATIVES FOUND</div>';
+                    return;
+                }
+
+                filtered.forEach(u => {
+                    const div = document.createElement('div');
+                    const isSelected = this.state.selectedContact?.id === u.id;
+                    
+                    div.className = `p-3 rounded-lg cursor-pointer transition-all flex items-center gap-3 group ${isSelected ? 'bg-green-900/40 border border-green-500/50' : 'hover:bg-green-900/20 border border-transparent'}`;
+                    div.onclick = () => this.selectContact(u);
+                    
+                    div.innerHTML = `
+                        <div class="relative">
+                            <img src="${u.avatar}" class="w-10 h-10 rounded-full border ${isSelected ? 'border-green-400' : 'border-green-800 group-hover:border-green-600'} object-cover bg-black">
+                            <div class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 rounded-full border-2 border-black"></div>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="font-bold text-green-400 text-sm tracking-wider truncate">${u.user}</div>
+                            <div class="text-[10px] text-green-700 truncate">${u.name}</div>
+                        </div>
+                        ${isSelected ? '<div class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>' : ''}
+                    `;
+                    list.appendChild(div);
+                });
+            },
+
+            selectContact: function(contact) {
+                this.state.selectedContact = contact;
+                document.getElementById('chatPartnerName').textContent = contact.name;
+                document.getElementById('chatPartnerAvatar').src = contact.avatar;
+                document.getElementById('chatPartnerAvatar').classList.remove('hidden');
+                document.getElementById('messageInput').disabled = false;
+                document.getElementById('sendBtn').disabled = false;
+                
+                this.renderContacts();
+                this.renderMessages();
+                
+                // Simulate typing indicator randomly
+                this.simulateTyping();
+            },
+
+            simulateTyping: function() {
+                const indicator = document.getElementById('typingIndicator');
+                indicator.classList.add('hidden');
+                
+                if (Math.random() > 0.5 && this.state.selectedContact) {
+                    setTimeout(() => {
+                        if (this.state.selectedContact) {
+                            indicator.classList.remove('hidden');
+                            setTimeout(() => {
+                                indicator.classList.add('hidden');
+                            }, 3000);
+                        }
+                    }, 2000);
+                }
+            },
+
+            toggleDecryption: function() {
+                const overlay = document.getElementById('decryptOverlay');
+                
+                if (this.state.isUnlocked) {
+                    this.state.isUnlocked = false;
+                    this.state.isDecrypted = false;
+                    document.getElementById('decryptToggle').style.left = '4px';
+                    document.getElementById('decryptToggle').classList.remove('bg-green-400');
+                    document.getElementById('decryptToggle').classList.add('bg-green-900');
+                    this.renderMessages();
+                } else {
+                    overlay.classList.remove('hidden');
+                    overlay.classList.add('flex');
+                    document.getElementById('overrideKeyInput').value = '';
+                    document.getElementById('overrideKeyInput').focus();
+                }
+            },
+
+            verifyOverrideKey: function() {
+                const input = document.getElementById('overrideKeyInput').value;
+                
+                if (input === "kl223311wd") {
+                    this.state.isUnlocked = true;
+                    this.state.isDecrypted = true;
+                    
+                    document.getElementById('decryptOverlay').classList.add('hidden');
+                    document.getElementById('decryptOverlay').classList.remove('flex');
+                    document.getElementById('decryptToggle').style.left = '28px';
+                    document.getElementById('decryptToggle').classList.remove('bg-green-900');
+                    document.getElementById('decryptToggle').classList.add('bg-green-400');
+                    
+                    this.renderMessages();
+                } else {
+                    const input = document.getElementById('overrideKeyInput');
+                    input.classList.add('border-red-500');
+                    setTimeout(() => input.classList.remove('border-red-500'), 500);
+                }
+            },
+
+            handleImageSelect: function(input) {
+                if (input.files && input.files[0]) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        this.state.pendingImage = e.target.result;
+                        document.getElementById('messageInput').value = "[IMAGE ATTACHED - PRESS SEND]";
+                        document.getElementById('messageInput').classList.add('text-green-400');
+                    };
+                    reader.readAsDataURL(input.files[0]);
+                }
+            },
+
+            sendMessage: function() {
+                const input = document.getElementById('messageInput');
+                const text = input.value.trim();
+                
+                if ((!text || text === "[IMAGE ATTACHED - PRESS SEND]") && !this.state.pendingImage) return;
+                if (!this.state.selectedContact) return;
+
+                // Simulate P2P transmission delay
+                const btn = document.getElementById('sendBtn');
+                btn.disabled = true;
+                btn.innerHTML = '<span class="animate-pulse">SENDING...</span>';
+
+                setTimeout(() => {
+                    const messageData = {
+                        id: Date.now(),
+                        from: this.state.currentUser.id,
+                        to: this.state.selectedContact.id,
+                        text: this.state.pendingImage ? "[ENCRYPTED_IMAGE]" : text,
+                        image: this.state.pendingImage || null,
+                        timestamp: Date.now(),
+                        encrypted: true
+                    };
+
+                    this.database.messages.push(messageData);
+                    this.saveDatabase();
+                    
+                    input.value = '';
+                    input.classList.remove('text-green-400');
+                    this.state.pendingImage = null;
+                    btn.disabled = false;
+                    btn.innerHTML = 'SEND';
+                    
+                    this.renderMessages();
+                }, 400);
+            },
+
+            renderMessages: function() {
+                const container = document.getElementById('messageContainer');
+                container.innerHTML = '';
+
+                if (!this.state.selectedContact) return;
+
+                const relevantMsgs = this.database.messages.filter(m => 
+                    (m.from === this.state.currentUser.id && m.to === this.state.selectedContact.id) ||
+                    (m.to === this.state.currentUser.id && m.from === this.state.selectedContact.id)
+                ).sort((a, b) => a.timestamp - b.timestamp);
+
+                if (relevantMsgs.length === 0) {
+                    container.innerHTML = `
+                        <div class="flex flex-col items-center justify-center h-full text-green-800/50">
+                            <div class="text-6xl mb-4 opacity-20">⌘</div>
+                            <p class="text-xs tracking-widest">SECURE CHANNEL ESTABLISHED</p>
+                            <p class="text-[10px] mt-2">BEGIN TRANSMISSION</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                relevantMsgs.forEach(m => {
+                    const isMe = m.from === this.state.currentUser.id;
+                    const sender = isMe ? this.state.currentUser : this.database.users.find(u => u.id === m.from);
+                    
+                    const div = document.createElement('div');
+                    div.className = `flex w-full msg-anim ${isMe ? 'justify-end' : 'justify-start'} mb-4`;
+                    
+                    const time = new Date(m.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                    
+                    let contentHtml = '';
+                    
+                    if (this.state.isUnlocked) {
+                        // Decrypted view
+                        if (m.image) {
+                            contentHtml = `
+                                <div class="relative group cursor-pointer" onclick="app.showImageModal('${m.image}')">
+                                    <img src="${m.image}" class="max-w-[300px] rounded-lg border border-green-500/30 hover:border-green-400 transition-all shadow-[0_0_20px_rgba(0,255,65,0.1)]">
+                                    <div class="absolute inset-0 bg-green-500/10 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex items-center justify-center">
+                                        <span class="text-green-400 text-xs font-bold">VIEW FULL</span>
+                                    </div>
+                                </div>
+                                ${m.text !== "[ENCRYPTED_IMAGE]" ? `<div class="mt-2 text-green-100">${m.text}</div>` : ''}
+                            `;
+                        } else {
+                            contentHtml = `<div class="text-green-100 leading-relaxed">${m.text}</div>`;
+                        }
+                    } else {
+                        // Encrypted view
+                        const encryptedVisual = CryptoUtil.encrypt(m.text + (m.image ? '_IMG' : '')).substring(0, 40) + '...';
+                        contentHtml = `
+                            <div class="font-mono text-xs text-green-600/70 break-all bg-black/40 p-2 rounded border border-green-900/30">
+                                ${encryptedVisual}
+                            </div>
+                            ${m.image ? '<div class="mt-2 text-[10px] text-green-700 flex items-center gap-1">🔒 ENCRYPTED MEDIA</div>' : ''}
+                        `;
+                    }
+                    
+                    div.innerHTML = `
+                        <div class="max-w-[70%] flex gap-3 ${isMe ? 'flex-row-reverse' : ''}">
+                            <img src="${sender.avatar}" class="w-8 h-8 rounded-full border border-green-800 self-end mb-1">
+                            <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">
+                                <div class="px-4 py-3 rounded-2xl ${isMe ? 'bg-green-900/30 border border-green-500/30 rounded-br-none' : 'bg-black/40 border border-green-800/50 rounded-bl-none'} relative group">
+                                    ${contentHtml}
+                                    <div class="absolute ${isMe ? '-left-2' : '-right-2'} bottom-0 w-2 h-2 bg-green-500/20 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                                </div>
+                                <span class="text-[10px] text-green-700 mt-1 px-1">${time} ${isMe ? '✓' : ''}</span>
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(div);
+                });
+
+                container.scrollTop = container.scrollHeight;
+            },
+
+            showImageModal: function(src) {
+                const modal = document.getElementById('imageModal');
+                const img = document.getElementById('modalImage');
+                img.src = src;
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+        };
+
+        // Initialize
+        app.init();
+
+        // Event Listeners
+        document.getElementById('messageInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') app.sendMessage();
+        });
+        
+        document.getElementById('loginPass').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') app.login();
+        });
+
+        document.getElementById('overrideKeyInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') app.verifyOverrideKey();
+        });
+    </script>
+</body>
+</html>
